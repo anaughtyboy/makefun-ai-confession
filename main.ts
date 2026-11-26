@@ -7,6 +7,7 @@
 // characters. The file is written byte-for-byte, with no trailing newline,
 // and read back afterwards to confirm the bytes on disk match exactly.
 
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -48,5 +49,11 @@ if (written !== confession) {
 if (Buffer.byteLength(written, "utf8") !== Buffer.byteLength(confession, "utf8")) {
   fail("entry.txt byte length does not match the confession");
 }
+// A trailing newline would make the gate count an extra character, so
+// reject it outright instead of trusting the string comparison alone.
+if (written.endsWith("\n") || written.endsWith("\r")) {
+  fail("entry.txt must not end with a newline");
+}
 
-console.log(`wrote ${outPath} (${confession.length} characters)`);
+const digest = createHash("sha256").update(written, "utf8").digest("hex");
+console.log(`wrote ${outPath} (${confession.length} characters, sha256 ${digest})`);
